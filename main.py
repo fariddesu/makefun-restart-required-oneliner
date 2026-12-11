@@ -23,6 +23,10 @@ def build_popup() -> str:
         raise ValueError("Popup text must be a single line.")
     if len(text) > CHAR_LIMIT:
         raise ValueError(f"Popup exceeds {CHAR_LIMIT} characters: {len(text)}")
+    # Confirm clean UTF-8 round-trip for the grading gate.
+    encoded = text.encode("utf-8")
+    if encoded.decode("utf-8") != text:
+        raise ValueError("Popup failed UTF-8 round-trip verification.")
     return text
 
 
@@ -41,7 +45,10 @@ def write_artifact(dest: Path, text: str) -> bytes:
     payload = text.encode("utf-8")
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_bytes(payload)
-    return payload
+    written = dest.read_bytes()
+    if written != payload:
+        raise IOError(f"Artifact mismatch after write: {dest}")
+    return written
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
